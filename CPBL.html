@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中職頭條大富翁：中華職棒歷史事件新聞大富翁</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 復古報紙襯線體、現代計分板無襯線體與數字字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-bg: #f4ebd9;
+      --paper-card: #fbf6eb;
+      --paper-border: #c5b699;
+      --ink-dark: #1f1b18;
+      --grass-deep: #153b29;
+      --grass-mid: #1d4f38;
+      --board-navy: #142130;
+      --board-slate: #1d2e42;
+      --stitch-red: #c92a2a;
+      --gold-accent: #e09f3e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--grass-deep);
+      /* 球場草皮條紋與微報紙質感 */
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 48px,
+          transparent 48px,
+          transparent 96px
+        ),
+        radial-gradient(circle at 50% 35%, rgba(255, 240, 200, 0.08), transparent 65%);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-tc {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    .font-score {
+      font-family: 'Oswald', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 報紙紙質感 */
+    .newsprint {
+      background-color: var(--paper-bg);
+      background-image:
+        radial-gradient(rgba(31, 27, 24, 0.04) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(215, 198, 168, 0.25));
+      background-size: 16px 16px, 100% 100%;
+    }
+
+    /* 棒球紅線縫線裝飾 */
+    .baseball-stitch-top {
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--stitch-red) 0px,
+        var(--stitch-red) 8px,
+        transparent 8px,
+        transparent 14px
+      );
+      height: 3px;
+    }
+
+    /* 7x7 棋盤主容器：桌面優先、比例穩固不擠壓 */
+    .board-wrapper {
+      width: min(96vw, 94vh, 1080px);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1.28fr repeat(5, 1fr) 1.28fr;
+      grid-template-rows: 1.28fr repeat(5, 1fr) 1.28fr;
+      gap: 4px;
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      background: linear-gradient(145deg, #273747, #121c27);
+      border: 3px solid #d4c4a3;
+      border-radius: 18px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(201, 42, 42, 0.45);
+    }
+
+    /* 單一棋盤格 */
+    .tile {
+      position: relative;
+      background: var(--paper-card);
+      border: 1.5px solid #bcae92;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      user-select: none;
+    }
+
+    .tile:hover {
+      transform: translateY(-2px) scale(1.02);
+      z-index: 15;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      border-color: var(--stitch-red);
+    }
+
+    .tile-active {
+      box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.75) !important;
+      z-index: 12;
+    }
+
+    .tile-header-bar {
+      height: 22%;
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      font-size: clamp(9px, 0.85vw, 11px);
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    /* 角落格專屬樣式 */
+    .tile-corner {
+      background: linear-gradient(155deg, #fbf3df 0%, #eadbc0 100%);
+      border: 2px solid #9f8b67;
+    }
+
+    /* 棋盤中央 5x5 計分板與資訊區 */
+    .center-hub {
+      grid-row: 2 / 7;
+      grid-column: 2 / 7;
+      background: radial-gradient(circle at top, #1f344a 0%, #13202e 75%);
+      border: 2px solid #c5b699;
+      border-radius: 14px;
+      padding: clamp(8px, 1.2vw, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #f8f5ec;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 玩家棋子徽章 */
+    .token-badge {
+      width: clamp(20px, 2.2vw, 28px);
+      height: clamp(20px, 2.2vw, 28px);
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(11px, 1.25vw, 16px);
+      border: 2px solid #fff;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease;
+    }
+
+    .token-hop {
+      animation: tokenHop 0.22s ease;
+    }
+
+    @keyframes tokenHop {
+      0% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.28) translateY(-7px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    /* 骰子動畫 */
+    .dice-box {
+      width: clamp(40px, 4.4vw, 54px);
+      height: clamp(40px, 4.4vw, 54px);
+      background: linear-gradient(145deg, #ffffff, #ece4d5);
+      border: 2px solid #b4a384;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(22px, 2.5vw, 32px);
+      color: var(--ink-dark);
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 2px 3px #fff;
+      font-weight: 900;
+    }
+
+    .dice-rolling {
+      animation: diceShake 0.14s infinite;
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(-10deg) scale(1.05); }
+      50% { transform: rotate(10deg) scale(0.95); }
+      100% { transform: rotate(-10deg) scale(1.05); }
+    }
+
+    /* 浮動提示動畫 */
+    @keyframes floatToast {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.92); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.02); }
+      85% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -22px) scale(0.95); }
+    }
+
+    .toast-anim {
+      animation: floatToast 2.4s ease forwards;
+    }
+
+    /* 自訂捲軸 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(224, 159, 62, 0.55);
+      border-radius: 4px;
+    }
+
+    /* 報紙彈窗紙張邊框 */
+    .newspaper-modal {
+      background: var(--paper-card);
+      border: 3px solid #2b2520;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 0 6px var(--paper-bg);
+    }
+
+    /* 遊戲按鈕立體感 */
+    .btn-baseball {
+      background: linear-gradient(180deg, #e03131 0%, #b01c1c 100%);
+      border: 2px solid #ffd8a8;
+      box-shadow: 0 4px 0 #7a1010, 0 8px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-baseball:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-baseball:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7a1010, 0 3px 6px rgba(0, 0, 0, 0.35);
+    }
+    .btn-baseball:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* 響應式微調：較窄螢幕時允許適度捲動以保持棋盤清晰 */
+    @media (max-width: 768px) {
+      .board-wrapper {
+        width: 98vw;
+        min-width: 660px;
+      }
+      .board-scroll-container {
+        overflow-x: auto;
+        padding-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-3 flex flex-col items-center justify-center">
+
+  <!-- 開局設定畫面 -->
+  <div id="setup-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 overflow-y-auto">
+    <div class="newspaper-modal rounded-2xl max-w-2xl w-full p-5 sm:p-7 my-auto">
+      <!-- 復古報紙刊頭 -->
+      <div class="border-b-4 border-double border-stone-800 pb-3 mb-4 text-center">
+        <div class="flex items-center justify-between text-xs font-bold text-stone-600 mb-1">
+          <span>中華民國職棒特刊</span>
+          <span>⚾ 1990 — 2024 歷史全紀錄</span>
+          <span>售價：熱血無價</span>
+        </div>
+        <h1 class="font-serif-tc text-3xl sm:text-4xl font-black text-stone-900 tracking-wider">
+          中職頭條大富翁
+        </h1>
+        <p class="text-xs sm:text-sm font-bold text-red-800 mt-1 tracking-widest">
+          中華職棒歷史事件新聞大富翁・收購經典頭條稱霸球壇
+        </p>
+      </div>
+
+      <!-- 遊戲人數與賽制選擇 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div class="bg-amber-50/80 border border-stone-300 rounded-xl p-3">
+          <label class="block text-xs font-black text-stone-700 mb-2">👥 參賽媒體人數</label>
+          <div class="grid grid-cols-3 gap-2" id="player-count-btns">
+            <button type="button" data-count="2" class="count-btn py-2 rounded-lg font-bold text-sm border-2 border-stone-400 bg-white hover:bg-amber-100">2 人</button>
+            <button type="button" data-count="3" class="count-btn py-2 rounded-lg font-bold text-sm border-2 border-stone-400 bg-white hover:bg-amber-100">3 人</button>
+            <button type="button" data-count="4" class="count-btn py-2 rounded-lg font-bold text-sm border-2 border-red-700 bg-red-700 text-white">4 人</button>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/80 border border-stone-300 rounded-xl p-3">
+          <label class="block text-xs font-black text-stone-700 mb-2">🏆 競賽賽制</label>
+          <div class="grid grid-cols-2 gap-2" id="game-mode-btns">
+            <button type="button" data-mode="classic" class="mode-btn py-2 px-2 rounded-lg font-bold text-xs sm:text-sm border-2 border-red-700 bg-red-700 text-white">經典淘汰制</button>
+            <button type="button" data-mode="rounds15" class="mode-btn py-2 px-2 rounded-lg font-bold text-xs sm:text-sm border-2 border-stone-400 bg-white hover:bg-amber-100">15回合總資產</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 玩家自訂設定列表 -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-black text-stone-700">📝 玩家陣容設定（起始資金 $1,500萬）</span>
+          <span class="text-xs text-stone-500">可自由切換真人／電腦 AI 與棋子</span>
+        </div>
+        <div id="player-setup-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 開賽按鈕 -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-stone-300">
+        <p class="text-xs text-stone-600 leading-relaxed">
+          💡 遊戲中可隨時<strong>點擊棋盤上任意一格</strong>，翻閱該年份的中職歷史頭條新聞與租金表！
+        </p>
+        <button id="start-game-btn" type="button" class="btn-baseball text-white font-black px-8 py-3 rounded-xl text-base tracking-wider whitespace-nowrap w-full sm:w-auto">
+          ⚾ 開賽！Play Ball!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主遊戲區 -->
+  <main class="w-full board-scroll-container flex items-center justify-center">
+    <div class="board-wrapper relative">
+      <!-- 浮動交易與事件提示 -->
+      <div id="floating-toast-layer" class="pointer-events-none fixed top-6 left-1/2 z-40 w-max max-w-[92vw]"></div>
+
+      <!-- 7x7 棋盤格 -->
+      <div id="board-grid" class="board-grid">
+        <!-- 棋盤格由 JS 動態渲染；以下為中央 5x5 計分板中控台 -->
+        <section class="center-hub">
+          <!-- 頂部報頭與功能列 -->
+          <div class="flex items-center justify-between border-b border-amber-200/25 pb-1.5 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg sm:text-xl">⚾</span>
+              <div class="min-w-0">
+                <h1 class="font-serif-tc text-sm sm:text-lg font-black text-amber-100 tracking-wide truncate leading-tight">
+                  中職頭條大富翁
+                </h1>
+                <div class="flex items-center gap-2 text-[10px] sm:text-xs text-amber-300/90 font-bold">
+                  <span id="round-indicator">第 1 回合</span>
+                  <span>•</span>
+                  <span id="mode-indicator">經典淘汰制</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="mute-btn" type="button" title="切換音效" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-500/60 text-xs font-bold text-amber-100">
+                🔊 音效開
+              </button>
+              <button id="rules-btn" type="button" title="查看規則" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-500/60 text-xs font-bold text-amber-100">
+                📖 規則
+              </button>
+              <button id="restart-btn" type="button" title="重新開局" class="px-2 py-1 rounded-lg bg-red-900/80 hover:bg-red-800 border border-red-400/50 text-xs font-bold text-white">
+                🔄 重開
+              </button>
+            </div>
+          </div>
+
+          <div class="baseball-stitch-top opacity-75 rounded-full"></div>
+
+          <!-- 當前輪次、骰子與操作區 -->
+          <div class="bg-slate-900/75 border border-slate-600/60 rounded-xl p-2 sm:p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="active-player-token" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-lg sm:text-2xl border-2 border-amber-300 shadow-lg shrink-0 bg-red-600">
+                ⚾
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] sm:text-xs text-amber-300 font-bold uppercase tracking-wider">目前輪到</div>
+                <div id="active-player-name" class="text-sm sm:text-base font-black text-white truncate">準備開賽</div>
+                <div id="turn-hint" class="text-[10px] sm:text-xs text-emerald-300 truncate">請點擊擲骰子前進</div>
+              </div>
+            </div>
+
+            <!-- 雙骰與按鈕 -->
+            <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+              <div class="flex items-center gap-1.5">
+                <div id="dice-1" class="dice-box">⚀</div>
+                <div id="dice-2" class="dice-box">⚅</div>
+              </div>
+              <div id="action-btn-group" class="flex flex-col gap-1">
+                <button id="roll-btn" type="button" class="btn-baseball text-white font-black px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm tracking-wide whitespace-nowrap">
+                  🎲 擲骰子
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 玩家計分板 -->
+          <div id="scoreboard-grid" class="grid grid-cols-2 gap-1.5 sm:gap-2"></div>
+
+          <!-- 中職新聞快報紀錄 -->
+          <div class="flex-1 min-h-0 bg-stone-950/65 border border-amber-200/20 rounded-xl p-2 flex flex-col">
+            <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold text-amber-300 border-b border-white/10 pb-1 mb-1">
+              <span>📰 中職新聞快報紀錄</span>
+              <span class="text-slate-400 font-normal">點擊外圈格子可查閱歷史</span>
+            </div>
+            <div id="news-log" class="flex-1 overflow-y-auto custom-scroll space-y-1 text-[11px] sm:text-xs leading-snug pr-1"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 報紙頭版互動視窗（收購 / 升級 / 詳情查閱 / 快訊命運卡） -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-xs p-3 overflow-y-auto">
+    <div id="modal-card" class="newspaper-modal rounded-2xl max-w-lg w-full p-5 sm:p-6 my-auto relative">
+      <!-- 內容由 JS 動態填入 -->
+    </div>
+  </div>
+
+  <!-- 冠軍頒獎典禮結算畫面 -->
+  <div id="victory-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 overflow-y-auto">
+    <div class="newspaper-modal rounded-2xl max-w-xl w-full p-6 text-center my-auto">
+      <div class="text-5xl mb-2">🏆</div>
+      <div class="text-xs font-black tracking-widest text-red-700 uppercase">CPBL HEADLINE MONOPOLY CHAMPION</div>
+      <h2 id="victory-title" class="font-serif-tc text-2xl sm:text-3xl font-black text-stone-900 mt-1">總冠軍頒獎典禮</h2>
+      <p id="victory-subtitle" class="text-sm font-bold text-stone-600 mt-1 mb-4"></p>
+      <div id="victory-ranking" class="space-y-2 text-left mb-6"></div>
+      <button id="play-again-btn" type="button" class="btn-baseball text-white font-black px-8 py-3 rounded-xl text-base tracking-wider w-full sm:w-auto">
+        ⚾ 再來一局
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 中職頭條大富翁：中華職棒歷史事件新聞大富翁
+     * 完整單頁核心引擎（棋盤資料、音效合成、回合流程、AI 決策、報紙 UI）
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. Web Audio API 合成棒球與擲骰音效（無外部音檔依賴）
+    // -------------------------------------------------------------------------
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          // 忽略瀏覽器音效限制錯誤
+        }
+      },
+
+      tone(freq, duration, type = 'triangle', volume = 0.14, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+
+      playDiceRoll() {
+        for (let i = 0; i < 6; i++) {
+          this.tone(240 + Math.random() * 260, 0.045, 'square', 0.06, i * 0.065);
+        }
+      },
+
+      playStep() {
+        // 類似球棒輕敲或棋子跳躍聲
+        this.tone(420, 0.06, 'sine', 0.12, 0);
+        this.tone(580, 0.05, 'triangle', 0.07, 0.02);
+      },
+
+      playBuy() {
+        // 球場管風琴歡呼和弦
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => this.tone(n, 0.18, 'triangle', 0.13, idx * 0.07));
+      },
+
+      playRentPay() {
+        // 付費低沉警示音
+        this.tone(310, 0.14, 'sawtooth', 0.08, 0);
+        this.tone(220, 0.22, 'sawtooth', 0.09, 0.12);
+      },
+
+      playHomeRun() {
+        // 經典棒球進攻號角（Charge!）
+        const seq = [
+          { f: 392, d: 0.1, t: 0.0 },
+          { f: 523.25, d: 0.1, t: 0.1 },
+          { f: 659.25, d: 0.1, t: 0.2 },
+          { f: 783.99, d: 0.22, t: 0.3 },
+          { f: 659.25, d: 0.1, t: 0.54 },
+          { f: 783.99, d: 0.35, t: 0.66 }
+        ];
+        seq.forEach(s => this.tone(s.f, s.d, 'triangle', 0.14, s.t));
+      },
+
+      playOut() {
+        // 禁賽／進入傷兵名單低鳴
+        this.tone(185, 0.2, 'sawtooth', 0.11, 0);
+        this.tone(145, 0.35, 'sawtooth', 0.12, 0.18);
+      },
+
+      playCard() {
+        this.tone(680, 0.07, 'sine', 0.09, 0);
+        this.tone(880, 0.09, 'sine', 0.09, 0.06);
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. 棋盤 24 格資料（0~23 順時針排列，4 角落：0, 6, 12, 18）
+    // -------------------------------------------------------------------------
+    const GROUP_META = {
+      red:    { name: '草創黃金年代', bg: '#b91c1c', light: '#fee2e2', text: '#991b1b' },
+      orange: { name: '動盪合併年代', bg: '#c2410c', light: '#ffedd5', text: '#9a3412' },
+      green:  { name: '鋒砲王朝年代', bg: '#15803d', light: '#dcfce7', text: '#166534' },
+      blue:   { name: '應援強打年代', bg: '#1d4ed8', light: '#dbeafe', text: '#1e40af' },
+      purple: { name: '榮耀巨蛋年代', bg: '#6d28d9', light: '#ede9fe', text: '#5b21b6' },
+      stadium:{ name: '經典棒球場',   bg: '#334155', light: '#e2e8f0', text: '#1e293b' }
+    };
+
+    const LEVEL_LABELS = ['未收購', 'Lv.1 頭條新聞', 'Lv.2 專題紀錄片', 'Lv.3 傳奇名人堂'];
+
+    // 24 格在 7x7 網格中的位置（row, col，皆為 1-based，順時針從右下起點 0 開始）
+    const TILE_GRID_POS = [
+      [7,7], [7,6], [7,5], [7,4], [7,3], [7,2], [7,1], // 0..6  下排（右往左）
+      [6,1], [5,1], [4,1], [3,1], [2,1], [1,1],        // 7..12 左排（下往上）
+      [1,2], [1,3], [1,4], [1,5], [1,6], [1,7],        // 13..18 上排（左往右）
+      [2,7], [3,7], [4,7], [5,7], [6,7]                // 19..23 右排（上往下）
+    ];
+
+    const BOARD_TILES = [
+      {
+        id: 0, type: 'go', year: '1990', name: '1990 職棒元年開幕', shortName: '職棒元年開幕',
+        icon: '🏟️',
+        headline: '中華職棒元年正式開打！台灣棒球邁入職業新紀元',
+        summary: '1990年3月17日，中華職棒在台北市立棒球場揭開序幕，滿場球迷見證台灣職業運動史的起點。每次經過或停留起點可領取轉播權利金 $200萬。'
+      },
+      {
+        id: 1, type: 'property', group: 'red', year: '1990', name: '職棒元年首戰（兄弟vs統一）', shortName: '職棒元年首戰',
+        price: 120, upgradeCost: 80, rents: [25, 65, 130],
+        headline: '獅象開幕大戰引爆全台！汪俊良敲出歷史性首轟',
+        summary: '1990年3月17日職棒元年首戰由統一獅對決兄弟象，最終統一獅以4比3奪下歷史首勝，點燃台灣數十年的職棒熱潮。'
+      },
+      {
+        id: 2, type: 'property', group: 'red', year: '1991', name: '北市球場大雨喊「我們要巨蛋」', shortName: '我們要巨蛋',
+        price: 130, upgradeCost: 80, rents: [28, 70, 145],
+        headline: '總冠軍賽暴雨中斷！萬名球迷齊聲高喊「我們要巨蛋」',
+        summary: '1991年味全龍與統一獅總冠軍賽第7戰因大雨被迫延賽，淋雨球迷向場邊官員齊喊「我們要巨蛋」，成為推動台灣室內球場的經典呼聲。'
+      },
+      {
+        id: 3, type: 'stadium', group: 'stadium', year: '經典球場', name: '台北市立棒球場', shortName: '北市棒球場',
+        icon: '🏟️', price: 200,
+        headline: '台灣職棒的起點聖地！南京東路上的熱血記憶',
+        summary: '見證中華職棒草創黃金年代的傳奇主場，雖然已於2000年拆除改建，仍是老球迷心中最難忘的棒球聖殿。持有愈多座球場，門票過路費倍增！'
+      },
+      {
+        id: 4, type: 'property', group: 'red', year: '1994', name: '兄弟象一代象三連霸', shortName: '一代象三連霸',
+        price: 150, upgradeCost: 90, rents: [32, 80, 165],
+        headline: '黃衫軍締造首座王朝！兄弟象豪取隊史首次三連霸',
+        summary: '1992至1994年，兄弟象憑藉李居明、林易增、洪一中與陳義信等明星戰力完成中職史上首次三連霸，奠定百萬象迷基礎。'
+      },
+      {
+        id: 5, type: 'chance', year: '快訊', name: '頭條快訊', shortName: '頭條快訊',
+        icon: '🗞️',
+        headline: '突發頭條快訊！球界最新動態即時插播',
+        summary: '踩到此格將抽取一張「頭條快訊」機會卡，可能是轉播簽約金入帳、啦啦隊爆紅周邊大賣，或是意想不到的突發事件！'
+      },
+      {
+        id: 6, type: 'jail', year: '禁賽區', name: '傷兵名單／禁賽區', shortName: '傷兵／禁賽區',
+        icon: '🩹',
+        headline: '傷兵名單與禁賽觀察區',
+        summary: '單純路過只是來探班慰問隊友，完全沒事！若被聯盟紀律委員會或事件卡送入，下回合須休兵一回合或支付 $50萬 醫療公關費立即歸隊。'
+      },
+      {
+        id: 7, type: 'property', group: 'orange', year: '1999', name: '味全龍三連霸後解散', shortName: '味全龍解散',
+        price: 180, upgradeCost: 110, rents: [38, 95, 195],
+        headline: '紅衫王朝震撼謝幕！味全龍奪三連霸後宣告解散',
+        summary: '1999年味全龍在總教練徐生明帶領下完成三連霸，卻於球季後震撼宣布解散，讓無數龍迷含淚告別，成為中職史上最令人唏噓的篇章。'
+      },
+      {
+        id: 8, type: 'property', group: 'orange', year: '2003', name: '兩聯盟歷史性合併', shortName: '兩聯盟合併',
+        price: 200, upgradeCost: 120, rents: [42, 105, 215],
+        headline: '結束六年分裂！中華職棒與台灣大聯盟正式合併',
+        summary: '2003年中華職棒與台灣大聯盟簽署合併協議，重整為六隊規模的「中華職棒大聯盟」，讓分散的台灣職棒資源重新凝聚。'
+      },
+      {
+        id: 9, type: 'property', group: 'green', year: '2006', name: '陳金鋒加盟 La New 熊', shortName: '陳金鋒返台',
+        price: 220, upgradeCost: 130, rents: [48, 120, 240],
+        headline: '台灣巨砲降臨中職！陳金鋒返台加盟點燃票房狂潮',
+        summary: '首位站上大聯盟的台灣打者「鋒砲」陳金鋒於2006年加盟 La New 熊，首季即率隊奪冠並橫掃多項大獎，大幅拉抬中職進場人數。'
+      },
+      {
+        id: 10, type: 'property', group: 'green', year: '2009', name: '17局史詩戰・統一三連霸', shortName: '17局＆獅三連霸',
+        price: 240, upgradeCost: 140, rents: [52, 130, 260],
+        headline: '總冠軍賽17局跨夜史詩大戰！統一獅衛冕三連霸王朝',
+        summary: '2009年台灣大賽G6象獅鏖戰17局創下中職紀錄，最終統一獅在第7戰勝出完成隊史首度三連霸，締造府城猛獅黃金王朝。'
+      },
+      {
+        id: 11, type: 'stadium', group: 'stadium', year: '經典球場', name: '台中洲際棒球場', shortName: '洲際棒球場',
+        icon: '🏟️', price: 220,
+        headline: '中台灣棒球重鎮！國際賽與中職經典戰役舞台',
+        summary: '2006年落成啟用的台中洲際棒球場，不僅承辦過WBC世界棒球經典賽，更是中信兄弟主場與多場台灣大賽的熱血戰場。'
+      },
+      {
+        id: 12, type: 'free', year: '明星賽', name: '明星賽全壘打大賽', shortName: '明星賽全壘打',
+        icon: '🎆',
+        headline: '中職明星賽全壘打大賽！球迷嘉年華票房大豐收',
+        summary: '免費休息站！各隊重砲齊聚一堂轟出漫天煙火，停留此格可隨機獲得 $50萬 至 $150萬 的明星賽票房分紅！'
+      },
+      {
+        id: 13, type: 'property', group: 'blue', year: '2013', name: '曼尼旋風席捲全台', shortName: '曼尼旋風',
+        price: 260, upgradeCost: 150, rents: [58, 145, 290],
+        headline: '大聯盟555轟巨星來台！曼尼加盟義大犀牛引爆滿場',
+        summary: '2013年大聯盟傳奇強打曼尼（Manny Ramirez）加盟義大犀牛，搭配WBC經典賽熱潮，場場湧入爆滿觀眾，掀起席捲全台的「曼尼旋風」。'
+      },
+      {
+        id: 14, type: 'property', group: 'blue', year: '2014', name: '全猿主場應援革命', shortName: '全猿主場革命',
+        price: 280, upgradeCost: 160, rents: [62, 155, 310],
+        headline: '看球文化大革新！Lamigo 首創「全猿主場」與電子應援',
+        summary: '2014年 Lamigo 桃猿大膽推動「全猿主場」，結合電子音樂、啦啦隊舞台與主題趴，徹底改寫台灣職棒進場娛樂體驗。'
+      },
+      {
+        id: 15, type: 'fate', year: '命運', name: '球迷命運', shortName: '球迷命運',
+        icon: '⚾',
+        headline: '球賽瞬息萬變！抽一張「球迷命運」卡',
+        summary: '在棒球場上，九局下半兩出局前什麼都有可能發生！雨天延賽、觸身球清板凳，或是洋將大爆發，全憑命運決定。'
+      },
+      {
+        id: 16, type: 'property', group: 'blue', year: '2015-16', name: '林智勝30-30＆王柏融200安', shortName: '30轟30盜＆200安',
+        price: 300, upgradeCost: 170, rents: [68, 170, 335],
+        headline: '打擊怪物接連寫紀錄！林智勝30轟30盜、王柏融單季200安',
+        summary: '2015年「大師兄」林智勝締造中職史上唯一單季30轟30盜；隔年「柏融大王」王柏融更轟出破紀錄的單季200支安打與四成打擊率！'
+      },
+      {
+        id: 17, type: 'property', group: 'purple', year: '2019', name: '彭政閔引退賽兩萬人淚別', shortName: '彭政閔引退賽',
+        price: 330, upgradeCost: 190, rents: [75, 185, 360],
+        headline: '「火星恰」光榮謝幕！20,223名球迷擠爆洲際淚送彭政閔',
+        summary: '2019年9月29日，「台灣隊長」彭政閔舉辦引退賽，創下洲際球場滿場紀錄，世代球迷含淚高喊口號，致敬19年傳奇生涯。'
+      },
+      {
+        id: 18, type: 'gotojail', year: '紀律', name: '聯盟紀律委員會', shortName: '聯盟紀律委員會',
+        icon: '⚖️',
+        headline: '聯盟紀律委員會召開懲處會議！',
+        summary: '因報導爭議或場上衝突遭聯盟裁罰，立即送往「傷兵名單／禁賽區」，且不得領取起點轉播權利金！'
+      },
+      {
+        id: 19, type: 'property', group: 'purple', year: '2020', name: '全球首開打登國際版面', shortName: '全球首開打',
+        price: 350, upgradeCost: 200, rents: [80, 195, 385],
+        headline: '世界看見台灣棒球！2020中職成為全球首個開打職棒聯盟',
+        summary: '2020年全球體壇因疫情停擺之際，中華職棒率先以閉門賽與機器人觀眾開打，英語轉播吸引破百萬海外球迷同步收看。'
+      },
+      {
+        id: 20, type: 'property', group: 'purple', year: '2021', name: '中信兄弟破除七年六亞奪冠', shortName: '兄弟破咒奪冠',
+        price: 370, upgradeCost: 210, rents: [85, 210, 410],
+        headline: '十一年等待終圓夢！中信兄弟直落四橫掃統一獅奪冠',
+        summary: '歷經「七年六亞」的漫長考驗，2021年中信兄弟在林威助總教練帶領下以4勝0敗橫掃封王，黃色彩帶終於在洲際夜空漫天飛舞。'
+      },
+      {
+        id: 21, type: 'stadium', group: 'stadium', year: '經典球場', name: '台北大巨蛋', shortName: '台北大巨蛋',
+        icon: '🏟️', price: 260,
+        headline: '等待32年的夢想實現！台灣首座室內巨蛋棒球場',
+        summary: '從1991年球迷高喊「我們要巨蛋」到2024年正式迎來中職例行賽，台北大巨蛋開啟台灣職棒不受風雨阻撓的全新黃金紀元！'
+      },
+      {
+        id: 22, type: 'property', group: 'purple', year: '2023', name: '味全龍復出首冠', shortName: '味全龍復出首冠',
+        price: 400, upgradeCost: 230, rents: [92, 230, 450],
+        headline: '紅海重返榮耀！味全龍復出僅三年勇奪台灣大賽總冠軍',
+        summary: '2023年味全龍在葉君璋總教練領軍下與樂天桃猿血戰7場封王，相隔24年再度高舉總冠軍金盃，寫下最熱血的回歸劇本。'
+      },
+      {
+        id: 23, type: 'property', group: 'purple', year: '2024', name: '台北大巨蛋四萬人滿場紀錄', shortName: '大巨蛋四萬滿場',
+        price: 440, upgradeCost: 250, rents: [105, 260, 520],
+        headline: '台灣職棒新里程碑！台北大巨蛋湧入四萬名球迷締造歷史',
+        summary: '2024年中職進駐台北大巨蛋屢創票房新高，多場周思齊引退賽與台灣大賽湧入四萬人滿場，見證中職史上最盛大的棒球派對。'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. 頭條快訊（機會卡）與 球迷命運（命運卡）— 共 16 張中職真實梗卡片
+    // -------------------------------------------------------------------------
+    const CHANCE_CARDS = [
+      {
+        title: '洋將大爆發！票房暴漲',
+        desc: '球團新簽入的大聯盟資歷洋砲首週狂敲 5 轟，帶動主場滿座與媒體搶購專訪權！',
+        effectText: '獲得票房與版權分紅 +$180萬',
+        type: 'money', amount: 180
+      },
+      {
+        title: '啦啦隊應援曲爆紅周邊大賣',
+        desc: '全新洗腦應援舞在社群突破百萬點閱，聯名毛巾與特刊預購瞬間秒殺！',
+        effectText: '周邊聯名分紅入帳 +$150萬',
+        type: 'money', amount: 150
+      },
+      {
+        title: '年度轉播權簽約金入帳',
+        desc: '各大電視台與串流平台搶標中職賽事轉播權，你的媒體集團成功簽下黃金合約！',
+        effectText: '轉播權簽約金 +$200萬',
+        type: 'money', amount: 200
+      },
+      {
+        title: '自由球員轉隊補償金',
+        desc: '明星主力行使 FA 轉戰他隊，聯盟依規核發鉅額轉隊補償金與專題授權費。',
+        effectText: '獲得補償金 +$120萬',
+        type: 'money', amount: 120
+      },
+      {
+        title: '經典賽熱潮帶動專題搶購',
+        desc: '國際賽中華隊表現振奮人心，各家競爭媒體紛紛向你購買歷史影音素材！',
+        effectText: '向每位對手收取 $40萬 授權費',
+        type: 'collectAll', amount: 40
+      },
+      {
+        title: '直達職棒元年開幕起點',
+        desc: '時光特快車帶你重返 1990 年開幕盛況！立即移動至起點並領取轉播權利金。',
+        effectText: '前進至「1990 職棒元年開幕」並領取 +$200萬',
+        type: 'moveTo', target: 0, giveGoBonus: true
+      },
+      {
+        title: '大巨蛋加開媒體席',
+        desc: '台北大巨蛋迎來破紀錄滿場焦點戰，立刻搭乘捷運前往現場搶佔頭條！',
+        effectText: '前進至「台北大巨蛋」（經過起點領 $200萬）',
+        type: 'moveTo', target: 21, giveGoBonus: true
+      },
+      {
+        title: '聯盟年度最佳體育媒體獎',
+        desc: '你的深度專題榮獲年度大獎肯定，受邀擔任明星賽全壘打大賽特派嘉賓！',
+        effectText: '前進至「明星賽全壘打大賽」領取分紅',
+        type: 'moveTo', target: 12, giveGoBonus: true
+      }
+    ];
+
+    const FATE_CARDS = [
+      {
+        title: '梅雨季連日暴雨！延賽退票損失',
+        desc: '週末三連戰碰上豪大雨被迫全數延賽，室外球場退票與轉播車待命成本大增。',
+        effectText: '支付延賽損失 -$100萬',
+        type: 'money', amount: -100
+      },
+      {
+        title: '觸身球引爆清板凳衝突！',
+        desc: '兩隊板凳清空推擠，聯盟火速開出重磅罰單以維持球場紀律。',
+        effectText: '繳交聯盟罰款 -$120萬',
+        type: 'money', amount: -120
+      },
+      {
+        title: '洋投體檢未過緊急解約',
+        desc: '重金禮聘的新洋投抵台後發現舊傷未癒，只好認賠機票與解約補償金。',
+        effectText: '支付解約賠償 -$150萬',
+        type: 'money', amount: -150
+      },
+      {
+        title: '跨日延長賽！攝影團隊加班費',
+        desc: '比賽打到凌晨十二點才分出勝負，旗下每一處新聞版權據點都得發放深夜津貼。',
+        effectText: '每持有 1 處地產支付 $25萬',
+        type: 'perProperty', amount: -25
+      },
+      {
+        title: '誤報洋將轉隊烏龍新聞',
+        desc: '未經查證搶發假消息遭球團正式抗議，遭聯盟暫停採訪證！',
+        effectText: '立即進入「傷兵名單／禁賽區」',
+        type: 'goToJail'
+      },
+      {
+        title: '應援喇叭音量超標檢舉罰單',
+        desc: '九局下逆轉滿貫砲全場太嗨，環保局測得音量超標開出勸導罰單。',
+        effectText: '繳交罰鍰 -$60萬',
+        type: 'money', amount: -60
+      },
+      {
+        title: '職棒歷史文物展贊助募資達標',
+        desc: '熱血球迷熱情響應復古球衣與老報紙特展，募資金額遠超預期！',
+        effectText: '獲得贊助收益 +$130萬',
+        type: 'money', amount: 130
+      },
+      {
+        title: '總冠軍賽紀念特刊加印熱銷',
+        desc: '台灣大賽精彩絕倫，連夜趕印的冠軍封王號外清晨即被搶購一空！',
+        effectText: '特刊淨利入帳 +$110萬',
+        type: 'money', amount: 110
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 4. 遊戲全域狀態與玩家預設設定
+    // -------------------------------------------------------------------------
+    const PLAYER_COLORS = [
+      { bg: '#dc2626', light: '#fee2e2', border: '#f87171', name: '紅隊' },
+      { bg: '#2563eb', light: '#dbeafe', border: '#60a5fa', name: '藍隊' },
+      { bg: '#16a34a', light: '#dcfce7', border: '#4ade80', name: '綠隊' },
+      { bg: '#d97706', light: '#fef3c7', border: '#fbbf24', name: '金隊' }
+    ];
+    const AVAILABLE_TOKENS = ['⚾', '🧢', '🏏', '🧤'];
+    const DEFAULT_NAMES = ['象迷小編', '獅王記者', '龍魂特派', '猿氣主編'];
+    const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+    const GameState = {
+      mode: 'classic',       // 'classic' | 'rounds15'
+      maxRounds: 15,
+      round: 1,
+      players: [],
+      currentPlayerIndex: 0,
+      ownership: {},         // tileId -> { ownerId, level (1..3 for property, 1 for stadium) }
+      isBusy: false,
+      gameOver: false,
+      setupCount: 4,
+      setupConfigs: [
+        { name: DEFAULT_NAMES[0], isAI: false, token: '⚾' },
+        { name: DEFAULT_NAMES[1], isAI: true,  token: '🧢' },
+        { name: DEFAULT_NAMES[2], isAI: true,  token: '🏏' },
+        { name: DEFAULT_NAMES[3], isAI: true,  token: '🧤' }
+      ]
+    };
+
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    // -------------------------------------------------------------------------
+    // 5. 工具函式：資產計算、過路費計算、日誌與浮動提示
+    // -------------------------------------------------------------------------
+    function formatMoney(val) {
+      return `$${val.toLocaleString('zh-TW')}萬`;
+    }
+
+    function getPlayerProperties(playerId) {
+      return Object.entries(GameState.ownership)
+        .filter(([, info]) => info.ownerId === playerId)
+        .map(([tileId, info]) => ({ tile: BOARD_TILES[Number(tileId)], ...info }));
+    }
+
+    function getPlayerNetWorth(player) {
+      if (player.bankrupt) return 0;
+      let total = player.cash;
+      getPlayerProperties(player.id).forEach(({ tile, level }) => {
+        total += tile.price;
+        if (tile.type === 'property' && level > 1) {
+          total += (level - 1) * tile.upgradeCost;
+        }
+      });
+      return total;
+    }
+
+    function hasColorSetMonopoly(playerId, group) {
+      const groupTiles = BOARD_TILES.filter(t => t.type === 'property' && t.group === group);
+      return groupTiles.every(t => GameState.ownership[t.id]?.ownerId === playerId);
+    }
+
+    function calculateRent(tile, ownerId, level) {
+      if (tile.type === 'stadium') {
+        const ownedStadiums = BOARD_TILES.filter(
+          t => t.type === 'stadium' && GameState.ownership[t.id]?.ownerId === ownerId
+        ).length;
+        const table = [0, 40, 100, 200];
+        return table[Math.min(ownedStadiums, 3)];
+      }
+      if (tile.type === 'property') {
+        let base = tile.rents[Math.max(0, Math.min(2, level - 1))];
+        // 集滿同年代色系組別時，Lv.1 享有 1.5 倍「系列專題加成」
+        if (level === 1 && hasColorSetMonopoly(ownerId, tile.group)) {
+          base = Math.round(base * 1.5);
+        }
+        return base;
+      }
+      return 0;
+    }
+
+    function addLog(text, type = 'normal') {
+      const logEl = document.getElementById('news-log');
+      if (!logEl) return;
+      const colorMap = {
+        normal: 'text-stone-200',
+        good:   'text-emerald-300',
+        bad:    'text-rose-300',
+        gold:   'text-amber-300 font-bold',
+        system: 'text-sky-300 font-bold'
+      };
+      const entry = document.createElement('div');
+      entry.className = `border-b border-white/5 pb-0.5 ${colorMap[type] || colorMap.normal}`;
+      entry.innerHTML = `<span class="text-slate-500 mr-1">[R${GameState.round}]</span>${text}`;
+      logEl.prepend(entry);
+    }
+
+    function showFloatingToast(text, tone = 'gold') {
+      const layer = document.getElementById('floating-toast-layer');
+      if (!layer) return;
+      const styles = {
+        gold: 'bg-amber-500 text-stone-950 border-amber-200',
+        good: 'bg-emerald-600 text-white border-emerald-200',
+        bad:  'bg-red-700 text-white border-red-200',
+        info: 'bg-slate-800 text-amber-100 border-amber-300'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim px-4 py-2 rounded-full border-2 font-black text-sm sm:text-base shadow-2xl mb-1.5 ${styles[tone] || styles.gold}`;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2450);
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. 開局設定畫面互動邏輯
+    // -------------------------------------------------------------------------
+    function renderSetupList() {
+      const container = document.getElementById('player-setup-list');
+      container.innerHTML = '';
+      for (let i = 0; i < GameState.setupCount; i++) {
+        const cfg = GameState.setupConfigs[i];
+        const color = PLAYER_COLORS[i];
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white border border-stone-300 rounded-xl p-2.5 shadow-xs';
+        row.innerHTML = `
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-white font-black text-xs shrink-0" style="background:${color.bg}">
+            P${i + 1}
+          </div>
+          <input type="text" maxlength="10" value="${cfg.name}" data-idx="${i}"
+            class="setup-name-input flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-stone-300 text-sm font-bold text-stone-800 focus:outline-none focus:border-red-600"
+            placeholder="輸入名稱" />
+          <div class="flex items-center gap-1">
+            ${AVAILABLE_TOKENS.map(tk => `
+              <button type="button" data-idx="${i}" data-token="${tk}"
+                class="setup-token-btn w-8 h-8 rounded-lg border-2 text-base flex items-center justify-center transition ${cfg.token === tk ? 'border-red-700 bg-amber-100 scale-105' : 'border-stone-200 bg-stone-50 hover:bg-amber-50'}">
+                ${tk}
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" data-idx="${i}"
+            class="setup-ai-btn px-3 py-1.5 rounded-lg text-xs font-black border-2 transition whitespace-nowrap ${cfg.isAI ? 'bg-slate-800 text-amber-300 border-slate-700' : 'bg-emerald-700 text-white border-emerald-800'}">
+            ${cfg.isAI ? '🤖 電腦 AI' : '👤 真人玩家'}
+          </button>
+        `;
+        container.appendChild(row);
+      }
+
+      container.querySelectorAll('.setup-name-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const idx = Number(e.target.dataset.idx);
+          GameState.setupConfigs[idx].name = e.target.value;
+        });
+      });
+
+      container.querySelectorAll('.setup-token-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = Number(e.currentTarget.dataset.idx);
+          GameState.setupConfigs[idx].token = e.currentTarget.dataset.token;
+          renderSetupList();
+        });
+      });
+
+      container.querySelectorAll('.setup-ai-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const idx = Number(e.currentTarget.dataset.idx);
+          GameState.setupConfigs[idx].isAI = !GameState.setupConfigs[idx].isAI;
+          renderSetupList();
+        });
+      });
+    }
+
+    function initSetupListeners() {
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          GameState.setupCount = Number(btn.dataset.count);
+          document.querySelectorAll('.count-btn').forEach(b => {
+            const active = Number(b.dataset.count) === GameState.setupCount;
+            b.className = `count-btn py-2 rounded-lg font-bold text-sm border-2 ${active ? 'border-red-700 bg-red-700 text-white' : 'border-stone-400 bg-white hover:bg-amber-100'}`;
+          });
+          renderSetupList();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          GameState.mode = btn.dataset.mode;
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            const active = b.dataset.mode === GameState.mode;
+            b.className = `mode-btn py-2 px-2 rounded-lg font-bold text-xs sm:text-sm border-2 ${active ? 'border-red-700 bg-red-700 text-white' : 'border-stone-400 bg-white hover:bg-amber-100'}`;
+          });
+        });
+      });
+
+      document.getElementById('start-game-btn').addEventListener('click', () => {
+        SoundFX.init();
+        SoundFX.playHomeRun();
+        startNewGame();
+      });
+
+      renderSetupList();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. 棋盤與中央計分板渲染
+    // -------------------------------------------------------------------------
+    function buildBoardDOM() {
+      const grid = document.getElementById('board-grid');
+      // 保留中央 hub，移除舊的棋盤格
+      grid.querySelectorAll('.tile').forEach(el => el.remove());
+
+      BOARD_TILES.forEach((tile, idx) => {
+        const [r, c] = TILE_GRID_POS[idx];
+        const el = document.createElement('div');
+        el.id = `tile-${tile.id}`;
+        el.style.gridRow = r;
+        el.style.gridColumn = c;
+        el.className = `tile ${['go', 'jail', 'free', 'gotojail'].includes(tile.type) ? 'tile-corner' : ''}`;
+        el.addEventListener('click', () => openTileInspector(tile.id));
+        grid.appendChild(el);
+      });
+
+      renderAllTiles();
+    }
+
+    function renderAllTiles() {
+      BOARD_TILES.forEach(tile => renderTile(tile.id));
+    }
+
+    function renderTile(tileId) {
+      const tile = BOARD_TILES[tileId];
+      const el = document.getElementById(`tile-${tileId}`);
+      if (!el) return;
+
+      const owned = GameState.ownership[tileId];
+      const owner = owned ? GameState.players.find(p => p.id === owned.ownerId) : null;
+      const playersHere = GameState.players.filter(p => !p.bankrupt && p.pos === tileId);
+
+      // 標示目前回合玩家所在的格子
+      const activeP = GameState.players[GameState.currentPlayerIndex];
+      if (activeP && !activeP.bankrupt && activeP.pos === tileId) {
+        el.classList.add('tile-active');
+      } else {
+        el.classList.remove('tile-active');
+      }
+
+      const tokensHTML = playersHere.length
+        ? `<div class="absolute inset-0 pointer-events-none flex flex-wrap items-center justify-center gap-0.5 p-1 z-10">
+            ${playersHere.map(p => `
+              <div class="token-badge" style="background:${p.color.bg}" title="${p.name}">
+                ${p.token}
+              </div>
+            `).join('')}
+          </div>`
+        : '';
+
+      // 持有者與星級標記
+      let ownerRibbon = '';
+      if (owner) {
+        const stars = tile.type === 'property' ? '★'.repeat(owned.level) : '🏟️';
+        ownerRibbon = `
+          <div class="w-full text-center text-[9px] sm:text-[10px] font-black text-white py-0.5 truncate px-1" style="background:${owner.color.bg}">
+            ${owner.token} ${stars}
+          </div>
+        `;
+      }
+
+      // 角落格
+      if (['go', 'jail', 'free', 'gotojail'].includes(tile.type)) {
+        const subText = tile.type === 'go' ? '過起點 +$200萬'
+          : tile.type === 'jail' ? '探班／禁賽停1回'
+          : tile.type === 'free' ? '領 $50~$150萬'
+          : '送入傷兵禁賽區';
+        el.innerHTML = `
+          <div class="flex flex-col items-center justify-between h-full p-1.5 text-center">
+            <span class="text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded bg-stone-800 text-amber-200 tracking-wide">${tile.year}</span>
+            <div class="text-xl sm:text-2xl leading-none my-0.5">${tile.icon}</div>
+            <div class="font-serif-tc font-black text-[10px] sm:text-xs text-stone-900 leading-tight">${tile.shortName}</div>
+            <div class="text-[8px] sm:text-[10px] font-bold text-red-800 leading-tight">${subText}</div>
+          </div>
+          ${tokensHTML}
+        `;
+        return;
+      }
+
+      // 機會／命運格
+      if (tile.type === 'chance' || tile.type === 'fate') {
+        const isChance = tile.type === 'chance';
+        el.innerHTML = `
+          <div class="tile-header-bar" style="background:${isChance ? '#b45309' : '#0f766e'}">
+            <span>${tile.year}</span>
+            <span>${tile.icon}</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center justify-center p-1 text-center">
+            <div class="text-lg sm:text-2xl leading-none mb-0.5">${tile.icon}</div>
+            <div class="font-serif-tc font-black text-[10px] sm:text-xs text-stone-900 leading-tight">${tile.shortName}</div>
+            <div class="text-[8px] sm:text-[9px] font-bold text-stone-600 mt-0.5">${isChance ? '抽機會卡' : '抽命運卡'}</div>
+          </div>
+          ${tokensHTML}
+        `;
+        return;
+      }
+
+      // 歷史新聞格 & 經典球場格
+      const gMeta = GROUP_META[tile.group];
+      const rentDisplay = owner
+        ? `過路 $${calculateRent(tile, owner.id, owned.level)}萬`
+        : `$${tile.price}萬`;
+
+      el.innerHTML = `
+        <div class="tile-header-bar" style="background:${gMeta.bg}">
+          <span class="font-score tracking-tight">${tile.year}</span>
+          ${tile.type === 'stadium' ? '<span>🏟️</span>' : `<span class="opacity-85 text-[8px]">#${tile.id}</span>`}
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center px-1 py-0.5 text-center">
+          <div class="font-serif-tc font-black text-[10px] sm:text-[11px] text-stone-900 leading-tight line-clamp-2">
+            ${tile.shortName}
+          </div>
+        </div>
+        ${ownerRibbon || `<div class="text-center text-[9px] sm:text-[10px] font-score font-bold text-stone-700 bg-stone-200/80 py-0.5">${rentDisplay}</div>`}
+        ${tokensHTML}
+      `;
+    }
+
+    function renderScoreboard() {
+      const container = document.getElementById('scoreboard-grid');
+      const activeP = GameState.players[GameState.currentPlayerIndex];
+
+      container.innerHTML = GameState.players.map(p => {
+        const props = getPlayerProperties(p.id);
+        const netWorth = getPlayerNetWorth(p);
+        const isCurrent = activeP && activeP.id === p.id && !GameState.gameOver;
+        return `
+          <div class="rounded-xl p-1.5 sm:p-2 border transition ${
+            p.bankrupt
+              ? 'bg-slate-900/40 border-slate-700/50 opacity-50 grayscale'
+              : isCurrent
+                ? 'bg-slate-800/95 border-amber-400 shadow-lg ring-1 ring-amber-300/60'
+                : 'bg-slate-900/65 border-slate-700/70'
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs sm:text-sm shrink-0 border border-white/80" style="background:${p.color.bg}">${p.token}</span>
+                <span class="font-bold text-xs sm:text-sm text-white truncate">${p.name}</span>
+                ${p.isAI ? '<span class="text-[9px] px-1 rounded bg-slate-700 text-amber-200 shrink-0">AI</span>' : ''}
+              </div>
+              <span class="font-score text-xs sm:text-sm font-bold text-emerald-300 shrink-0">${formatMoney(p.cash)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-300 mt-1">
+              <span>地產 ${props.length} 處</span>
+              <span>總資產 ${formatMoney(netWorth)}</span>
+            </div>
+            ${p.bankrupt ? '<div class="text-[10px] font-black text-rose-400 mt-0.5">❌ 已破產淘汰</div>' : ''}
+            ${!p.bankrupt && p.inJail ? '<div class="text-[10px] font-black text-amber-300 mt-0.5">🩹 傷兵／禁賽觀察中</div>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      // 更新回合與模式指示
+      document.getElementById('round-indicator').textContent =
+        GameState.mode === 'rounds15'
+          ? `第 ${GameState.round} / ${GameState.maxRounds} 回合`
+          : `第 ${GameState.round} 回合`;
+      document.getElementById('mode-indicator').textContent =
+        GameState.mode === 'rounds15' ? '15回合總資產決勝' : '經典淘汰制';
+
+      // 更新當前玩家控制區
+      if (activeP) {
+        const tkEl = document.getElementById('active-player-token');
+        tkEl.textContent = activeP.token;
+        tkEl.style.background = activeP.color.bg;
+        document.getElementById('active-player-name').textContent = `${activeP.name}${activeP.isAI ? ' (AI)' : ''}`;
+      }
+    }
+
+    function updateActionButtons() {
+      const group = document.getElementById('action-btn-group');
+      const hint = document.getElementById('turn-hint');
+      const p = GameState.players[GameState.currentPlayerIndex];
+
+      if (!p || GameState.gameOver) {
+        group.innerHTML = '';
+        hint.textContent = '比賽結束！';
+        return;
+      }
+
+      if (p.isAI) {
+        hint.textContent = '電腦 AI 思考決策中...';
+        group.innerHTML = `<button type="button" disabled class="btn-baseball text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm">🤖 AI 回合</button>`;
+        return;
+      }
+
+      if (GameState.isBusy) {
+        group.innerHTML = `<button type="button" disabled class="btn-baseball text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm">⚾ 進行中...</button>`;
+        return;
+      }
+
+      // 若玩家在傷兵／禁賽區
+      if (p.inJail) {
+        hint.textContent = '目前在傷兵／禁賽區，請選擇處置方式';
+        const canPay = p.cash >= 50;
+        group.innerHTML = `
+          <div class="flex flex-col sm:flex-row gap-1.5">
+            <button id="pay-bail-btn" type="button" ${canPay ? '' : 'disabled'}
+              class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-stone-950 font-black text-xs shadow">
+              💊 付$50萬歸隊
+            </button>
+            <button id="rest-jail-btn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs border border-slate-500">
+              🛌 休兵一回合
+            </button>
+          </div>
+        `;
+        document.getElementById('pay-bail-btn')?.addEventListener('click', () => handleJailChoice('pay'));
+        document.getElementById('rest-jail-btn')?.addEventListener('click', () => handleJailChoice('rest'));
+        return;
+      }
+
+      hint.textContent = '請點擊擲骰子前進！';
+      group.innerHTML = `
+        <button id="roll-btn" type="button" class="btn-baseball text-white font-black px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm tracking-wide whitespace-nowrap">
+          🎲 擲骰子
+        </button>
+      `;
+      document.getElementById('roll-btn')?.addEventListener('click', () => executePlayerTurn());
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. 遊戲啟動與回合主循環
+    // -------------------------------------------------------------------------
+    function startNewGame() {
+      GameState.round = 1;
+      GameState.currentPlayerIndex = 0;
+      GameState.ownership = {};
+      GameState.isBusy = false;
+      GameState.gameOver = false;
+
+      GameState.players = [];
+      for (let i = 0; i < GameState.setupCount; i++) {
+        const cfg = GameState.setupConfigs[i];
+        const cleanName = (cfg.name || '').trim() || DEFAULT_NAMES[i];
+        GameState.players.push({
+          id: i,
+          name: cleanName,
+          isAI: cfg.isAI,
+          token: cfg.token,
+          color: PLAYER_COLORS[i],
+          cash: 1500,
+          pos: 0,
+          inJail: false,
+          bankrupt: false
+        });
+      }
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('news-log').innerHTML = '';
+
+      buildBoardDOM();
+      renderScoreboard();
+      updateActionButtons();
+
+      addLog(`⚾ 中職頭條大富翁正式開打！共 ${GameState.players.length} 支媒體團隊進軍球壇！`, 'system');
+      checkIfAITurn();
+    }
+
+    function checkIfAITurn() {
+      if (GameState.gameOver) return;
+      const p = GameState.players[GameState.currentPlayerIndex];
+      if (!p || p.bankrupt) {
+        nextTurn();
+        return;
+      }
+      if (p.isAI) {
+        setTimeout(() => {
+          if (GameState.gameOver || GameState.isBusy) return;
+          if (p.inJail) {
+            const choice = p.cash >= 300 ? 'pay' : 'rest';
+            handleJailChoice(choice);
+          } else {
+            executePlayerTurn();
+          }
+        }, 680);
+      }
+    }
+
+    async function handleJailChoice(choice) {
+      if (GameState.isBusy || GameState.gameOver) return;
+      const p = GameState.players[GameState.currentPlayerIndex];
+      GameState.isBusy = true;
+      updateActionButtons();
+
+      if (choice === 'pay' && p.cash >= 50) {
+        p.cash -= 50;
+        p.inJail = false;
+        SoundFX.playBuy();
+        showFloatingToast(`${p.name} 付 $50萬 立即歸隊！`, 'info');
+        addLog(`💊 <strong>${p.name}</strong> 支付 $50萬 醫療與公關費，解除禁賽立即重返賽場！`, 'gold');
+        renderScoreboard();
+        await sleep(500);
+        GameState.isBusy = false;
+        await executePlayerTurn();
+      } else {
+        p.inJail = false; // 休兵一回合，下回合即可正常出賽
+        SoundFX.playOut();
+        showFloatingToast(`${p.name} 休兵一回合`, 'info');
+        addLog(`🛌 <strong>${p.name}</strong> 選擇在傷兵名單休養一回合，下回合將重返先發。`, 'normal');
+        renderScoreboard();
+        await sleep(650);
+        GameState.isBusy = false;
+        nextTurn();
+      }
+    }
+
+    async function executePlayerTurn() {
+      if (GameState.isBusy || GameState.gameOver) return;
+      const p = GameState.players[GameState.currentPlayerIndex];
+      GameState.isBusy = true;
+      updateActionButtons();
+
+      // 1. 擲兩顆動畫骰子
+      SoundFX.playDiceRoll();
+      const d1El = document.getElementById('dice-1');
+      const d2El = document.getElementById('dice-2');
+      d1El.classList.add('dice-rolling');
+      d2El.classList.add('dice-rolling');
+
+      for (let i = 0; i < 8; i++) {
+        d1El.textContent = DICE_FACES[Math.floor(Math.random() * 6)];
+        d2El.textContent = DICE_FACES[Math.floor(Math.random() * 6)];
+        await sleep(65);
+      }
+
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const steps = d1 + d2;
+      d1El.textContent = DICE_FACES[d1 - 1];
+      d2El.textContent = DICE_FACES[d2 - 1];
+      d1El.classList.remove('dice-rolling');
+      d2El.classList.remove('dice-rolling');
+
+      addLog(`🎲 <strong>${p.name}</strong> 擲出 ${d1} + ${d2} = <strong>${steps} 點</strong>！`, 'normal');
+
+      // 2. 逐格跳動前進
+      await movePlayerStepByStep(p, steps);
+
+      // 3. 結算落點格子事件
+      await handleLanding(p);
+
+      // 4. 結束回合並切換下一位
+      GameState.isBusy = false;
+      if (!GameState.gameOver) {
+        nextTurn();
+      }
+    }
+
+    async function movePlayerStepByStep(player, steps) {
+      for (let s = 0; s < steps; s++) {
+        player.pos = (player.pos + 1) % BOARD_TILES.length;
+        SoundFX.playStep();
+        renderAllTiles();
+
+        // 為最新落點的棋子加上跳躍動畫
+        const tileEl = document.getElementById(`tile-${player.pos}`);
+        tileEl?.querySelectorAll('.token-badge').forEach(b => b.classList.add('token-hop'));
+
+        // 經過起點領取轉播權利金 +$200萬
+        if (player.pos === 0) {
+          player.cash += 200;
+          SoundFX.playHomeRun();
+          showFloatingToast(`${player.name} 經過職棒元年開幕 +$200萬！`, 'good');
+          addLog(`🏟️ <strong>${player.name}</strong> 經過「1990 職棒元年開幕」，領取轉播權利金 <strong>+$200萬</strong>！`, 'good');
+          renderScoreboard();
+        }
+        await sleep(210);
+      }
+    }
+
+    async function handleLanding(player) {
+      const tile = BOARD_TILES[player.pos];
+
+      if (tile.type === 'go') {
+        // 經過時已發放 +$200萬
+        return;
+      }
+
+      if (tile.type === 'jail') {
+        addLog(`🩹 <strong>${player.name}</strong> 路過傷兵名單區探班慰問，平安無事。`, 'normal');
+        return;
+      }
+
+      if (tile.type === 'free') {
+        const bonus = (Math.floor(Math.random() * 11) + 5) * 10; // $50萬 ~ $150萬
+        player.cash += bonus;
+        SoundFX.playHomeRun();
+        showFloatingToast(`🎆 明星賽分紅 ${player.name} +${formatMoney(bonus)}！`, 'gold');
+        addLog(`🎆 <strong>${player.name}</strong> 參加「明星賽全壘打大賽」，獲得票房分紅 <strong>+${formatMoney(bonus)}</strong>！`, 'good');
+        renderScoreboard();
+        await sleep(550);
+        return;
+      }
+
+      if (tile.type === 'gotojail') {
+        SoundFX.playOut();
+        showFloatingToast(`⚖️ ${player.name} 遭聯盟紀律委員會禁賽！`, 'bad');
+        addLog(`⚖️ <strong>${player.name}</strong> 遭「聯盟紀律委員會」裁罰，立即送往傷兵名單／禁賽區！`, 'bad');
+        await sleep(500);
+        player.pos = 6;
+        player.inJail = true;
+        renderAllTiles();
+        renderScoreboard();
+        await sleep(500);
+        return;
+      }
+
+      if (tile.type === 'chance' || tile.type === 'fate') {
+        const deck = tile.type === 'chance' ? CHANCE_CARDS : FATE_CARDS;
+        const card = deck[Math.floor(Math.random() * deck.length)];
+        SoundFX.playCard();
+        await showCardModal(player, tile.type === 'chance' ? '頭條快訊' : '球迷命運', card);
+        await applyCardEffect(player, card);
+        return;
+      }
+
+      // 歷史新聞格或經典球場
+      if (tile.type === 'property' || tile.type === 'stadium') {
+        const owned = GameState.ownership[tile.id];
+
+        if (!owned) {
+          // 無人持有：彈出報紙頭版新聞視窗詢問是否收購
+          await handleBuyPropertyFlow(player, tile);
+        } else if (owned.ownerId === player.id) {
+          // 自己持有：歷史新聞格可升級報導規模（最高 Lv.3）
+          if (tile.type === 'property' && owned.level < 3) {
+            await handleUpgradePropertyFlow(player, tile, owned.level);
+          } else {
+            addLog(`📰 <strong>${player.name}</strong> 巡視自家經典版權「${tile.shortName}」。`, 'normal');
+          }
+        } else {
+          // 對手持有：自動扣除版權費／門票費
+          const owner = GameState.players.find(pl => pl.id === owned.ownerId);
+          if (owner && !owner.bankrupt) {
+            const rent = calculateRent(tile, owner.id, owned.level);
+            SoundFX.playRentPay();
+            const feeLabel = tile.type === 'stadium' ? '球場門票費' : '獨家版權費';
+            showFloatingToast(`${player.name} 支付 ${formatMoney(rent)} 給 ${owner.name}`, 'bad');
+            addLog(`💸 <strong>${player.name}</strong> 踩到 ${owner.name} 的「${tile.shortName}」，支付${feeLabel} <strong>${formatMoney(rent)}</strong>！`, 'bad');
+            await transferCash(player, owner, rent);
+            await sleep(500);
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. 交易、破產檢查與卡片效果處理
+    // -------------------------------------------------------------------------
+    async function transferCash(payer, receiver, amount) {
+      if (payer.cash >= amount) {
+        payer.cash -= amount;
+        if (receiver) receiver.cash += amount;
+        renderScoreboard();
+      } else {
+        // 現金不足：將剩餘現金全數轉交並宣告破產
+        const paid = Math.max(0, payer.cash);
+        if (receiver) receiver.cash += paid;
+        payer.cash = 0;
+        await declareBankruptcy(payer);
+      }
+    }
+
+    async function declareBankruptcy(player) {
+      player.bankrupt = true;
+      SoundFX.playOut();
+      // 釋放名下所有地產回市場
+      Object.keys(GameState.ownership).forEach(tid => {
+        if (GameState.ownership[tid].ownerId === player.id) {
+          delete GameState.ownership[tid];
+        }
+      });
+      showFloatingToast(`💔 ${player.name} 資金耗盡宣告破產！`, 'bad');
+      addLog(`💔 <strong>${player.name}</strong> 現金不足無法支付款項，宣告破產淘汰！名下版權全數釋出市場。`, 'bad');
+      renderAllTiles();
+      renderScoreboard();
+      await sleep(750);
+
+      // 檢查是否只剩 1 位存活玩家
+      const alive = GameState.players.filter(p => !p.bankrupt);
+      if (alive.length <= 1) {
+        endGame('classic');
+      }
+    }
+
+    async function applyCardEffect(player, card) {
+      if (card.type === 'money') {
+        if (card.amount >= 0) {
+          player.cash += card.amount;
+          SoundFX.playHomeRun();
+          showFloatingToast(`${player.name} +${formatMoney(card.amount)}！`, 'good');
+          addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 獲得 <strong>+${formatMoney(card.amount)}</strong>！`, 'good');
+        } else {
+          SoundFX.playRentPay();
+          const loss = Math.abs(card.amount);
+          showFloatingToast(`${player.name} -${formatMoney(loss)}`, 'bad');
+          addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 支付 <strong>-${formatMoney(loss)}</strong>。`, 'bad');
+          await transferCash(player, null, loss);
+        }
+        renderScoreboard();
+      } else if (card.type === 'collectAll') {
+        let total = 0;
+        for (const other of GameState.players) {
+          if (other.id !== player.id && !other.bankrupt) {
+            const actual = Math.min(other.cash, card.amount);
+            await transferCash(other, player, card.amount);
+            total += actual;
+          }
+        }
+        SoundFX.playBuy();
+        showFloatingToast(`${player.name} 向對手收取共 +${formatMoney(total)}！`, 'good');
+        addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 向各對手收取報導授權費共 <strong>+${formatMoney(total)}</strong>！`, 'good');
+        renderScoreboard();
+      } else if (card.type === 'perProperty') {
+        const count = getPlayerProperties(player.id).length;
+        const totalLoss = count * Math.abs(card.amount);
+        if (totalLoss > 0) {
+          SoundFX.playRentPay();
+          showFloatingToast(`${player.name} 支付加班費 -${formatMoney(totalLoss)}`, 'bad');
+          addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 持有 ${count} 處地產，支付加班費 <strong>-${formatMoney(totalLoss)}</strong>。`, 'bad');
+          await transferCash(player, null, totalLoss);
+        } else {
+          addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 目前無地產，免付加班費！`, 'normal');
+        }
+        renderScoreboard();
+      } else if (card.type === 'goToJail') {
+        SoundFX.playOut();
+        player.pos = 6;
+        player.inJail = true;
+        showFloatingToast(`${player.name} 進入傷兵／禁賽區！`, 'bad');
+        addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 遭禁賽送入傷兵名單！`, 'bad');
+        renderAllTiles();
+        renderScoreboard();
+      } else if (card.type === 'moveTo') {
+        const steps = (card.target - player.pos + BOARD_TILES.length) % BOARD_TILES.length || BOARD_TILES.length;
+        addLog(`🗞️ 【${card.title}】<strong>${player.name}</strong> 專車直達「${BOARD_TILES[card.target].shortName}」！`, 'gold');
+        await movePlayerStepByStep(player, steps);
+        if (card.target !== 0) {
+          await handleLanding(player);
+        }
+      }
+    }
+
+    function nextTurn() {
+      if (GameState.gameOver) return;
+
+      const alive = GameState.players.filter(p => !p.bankrupt);
+      if (alive.length <= 1) {
+        endGame('classic');
+        return;
+      }
+
+      let nextIdx = GameState.currentPlayerIndex;
+      let wrapped = false;
+      for (let i = 0; i < GameState.players.length; i++) {
+        nextIdx = (nextIdx + 1) % GameState.players.length;
+        if (nextIdx === 0) wrapped = true;
+        if (!GameState.players[nextIdx].bankrupt) break;
+      }
+
+      if (wrapped) {
+        GameState.round += 1;
+        if (GameState.mode === 'rounds15' && GameState.round > GameState.maxRounds) {
+          endGame('rounds15');
+          return;
+        }
+        addLog(`📣 進入第 <strong>${GameState.round}</strong> 回合！`, 'system');
+      }
+
+      GameState.currentPlayerIndex = nextIdx;
+      renderAllTiles();
+      renderScoreboard();
+      updateActionButtons();
+      checkIfAITurn();
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. 報紙頭版互動視窗（購買 / 升級 / 抽卡 / 查閱任意格 / 規則）
+    // -------------------------------------------------------------------------
+    function openModalHTML(html) {
+      const overlay = document.getElementById('modal-overlay');
+      const card = document.getElementById('modal-card');
+      card.innerHTML = html;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function buildRentTableHTML(tile) {
+      if (tile.type === 'stadium') {
+        return `
+          <div class="bg-amber-50 border border-stone-300 rounded-xl p-3 text-xs space-y-1">
+            <div class="font-black text-stone-800 border-b border-stone-300 pb-1 mb-1">🏟️ 經典球場門票收費表（擁有越多座倍增）</div>
+            <div class="flex justify-between"><span>持有 1 座經典球場</span><strong class="font-score text-red-800">$40萬</strong></div>
+            <div class="flex justify-between"><span>持有 2 座經典球場</span><strong class="font-score text-red-800">$100萬</strong></div>
+            <div class="flex justify-between"><span>集滿 3 座經典球場</span><strong class="font-score text-red-800">$200萬</strong></div>
+          </div>
+        `;
+      }
+      if (tile.type === 'property') {
+        return `
+          <div class="bg-amber-50 border border-stone-300 rounded-xl p-3 text-xs space-y-1">
+            <div class="font-black text-stone-800 border-b border-stone-300 pb-1 mb-1">📰 版權費與升級規模表（升級費 ${formatMoney(tile.upgradeCost)}）</div>
+            <div class="flex justify-between"><span>★ Lv.1 頭條新聞</span><strong class="font-score text-red-800">${formatMoney(tile.rents[0])}</strong></div>
+            <div class="flex justify-between"><span>★★ Lv.2 專題紀錄片</span><strong class="font-score text-red-800">${formatMoney(tile.rents[1])}</strong></div>
+            <div class="flex justify-between"><span>★★★ Lv.3 傳奇名人堂</span><strong class="font-score text-red-800">${formatMoney(tile.rents[2])}</strong></div>
+            <div class="text-[11px] text-stone-500 pt-1">💡 集滿同年代色組所有事件，Lv.1 版權費享 1.5 倍加成！</div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function handleBuyPropertyFlow(player, tile) {
+      return new Promise(async resolve => {
+        const gMeta = GROUP_META[tile.group];
+        const canAfford = player.cash >= tile.price;
+
+        // AI 自動決策
+        if (player.isAI) {
+          const wouldCompleteSet = tile.type === 'property' &&
+            BOARD_TILES.filter(t => t.type === 'property' && t.group === tile.group && t.id !== tile.id)
+              .every(t => GameState.ownership[t.id]?.ownerId === player.id);
+
+          const shouldBuy = canAfford && (
+            (player.cash - tile.price >= 180) ||
+            (tile.type === 'stadium' && player.cash - tile.price >= 80) ||
+            (wouldCompleteSet && player.cash - tile.price >= 50)
+          );
+
+          await sleep(550);
+          if (shouldBuy) {
+            player.cash -= tile.price;
+            GameState.ownership[tile.id] = { ownerId: player.id, level: 1 };
+            SoundFX.playBuy();
+            showFloatingToast(`${player.name} 收購「${tile.shortName}」！`, 'good');
+            addLog(`📰 <strong>${player.name}</strong> 以 ${formatMoney(tile.price)} 收購「${tile.name}」獨家版權！`, 'gold');
+            renderAllTiles();
+            renderScoreboard();
+          } else {
+            addLog(`📰 <strong>${player.name}</strong> 評估預算後，放棄收購「${tile.shortName}」。`, 'normal');
+          }
+          await sleep(450);
+          resolve();
+          return;
+        }
+
+        // 真人玩家：顯示復古報紙頭版新聞視窗
+        openModalHTML(`
+          <div class="border-b-4 border-double border-stone-800 pb-2 mb-3">
+            <div class="flex items-center justify-between text-[11px] font-bold text-stone-600 mb-1">
+              <span>中華職棒頭版特報</span>
+              <span class="px-2 py-0.5 rounded text-white font-black" style="background:${gMeta.bg}">${gMeta.name}</span>
+              <span class="font-score">${tile.year}</span>
+            </div>
+            <h3 class="font-serif-tc text-xl sm:text-2xl font-black text-stone-900 leading-snug">${tile.headline}</h3>
+          </div>
+          <div class="text-sm text-stone-800 leading-relaxed mb-3 bg-white/70 p-3 rounded-xl border border-stone-200">
+            <div class="text-xs font-black text-red-800 mb-1">【歷史事件檔案：${tile.name}】</div>
+            ${tile.summary}
+          </div>
+          ${buildRentTableHTML(tile)}
+          <div class="flex items-center justify-between bg-stone-900 text-amber-100 rounded-xl px-4 py-2.5 my-3">
+            <span class="text-xs font-bold">目前現金：${formatMoney(player.cash)}</span>
+            <span class="text-base font-black text-amber-300">收購價：${formatMoney(tile.price)}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="modal-skip-btn" type="button" class="py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-black text-sm border border-stone-400">
+              放棄收購
+            </button>
+            <button id="modal-buy-btn" type="button" ${canAfford ? '' : 'disabled'}
+              class="btn-baseball py-2.5 rounded-xl text-white font-black text-sm">
+              ${canAfford ? `✍️ 收購獨家版權` : '資金不足'}
+            </button>
+          </div>
+        `);
+
+        document.getElementById('modal-skip-btn').addEventListener('click', () => {
+          closeModal();
+          addLog(`📰 <strong>${player.name}</strong> 放棄收購「${tile.shortName}」。`, 'normal');
+          resolve();
+        });
+
+        document.getElementById('modal-buy-btn').addEventListener('click', () => {
+          if (player.cash < tile.price) return;
+          player.cash -= tile.price;
+          GameState.ownership[tile.id] = { ownerId: player.id, level: 1 };
+          SoundFX.playBuy();
+          closeModal();
+          showFloatingToast(`${player.name} 拿下「${tile.shortName}」版權！`, 'good');
+          addLog(`📰 <strong>${player.name}</strong> 以 ${formatMoney(tile.price)} 收購「${tile.name}」獨家版權！`, 'gold');
+          renderAllTiles();
+          renderScoreboard();
+          resolve();
+        });
+      });
+    }
+
+    function handleUpgradePropertyFlow(player, tile, currentLevel) {
+      return new Promise(async resolve => {
+        const nextLevel = currentLevel + 1;
+        const canAfford = player.cash >= tile.upgradeCost;
+
+        if (player.isAI) {
+          await sleep(500);
+          if (canAfford && player.cash - tile.upgradeCost >= 250) {
+            player.cash -= tile.upgradeCost;
+            GameState.ownership[tile.id].level = nextLevel;
+            SoundFX.playBuy();
+            showFloatingToast(`${player.name} 升級「${tile.shortName}」至 ${LEVEL_LABELS[nextLevel]}！`, 'gold');
+            addLog(`⬆️ <strong>${player.name}</strong> 投入 ${formatMoney(tile.upgradeCost)}，將「${tile.shortName}」升級為 <strong>${LEVEL_LABELS[nextLevel]}</strong>！`, 'gold');
+            renderAllTiles();
+            renderScoreboard();
+          }
+          await sleep(400);
+          resolve();
+          return;
+        }
+
+        const gMeta = GROUP_META[tile.group];
+        openModalHTML(`
+          <div class="border-b-4 border-double border-stone-800 pb-2 mb-3">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="px-2 py-0.5 rounded text-white font-black" style="background:${gMeta.bg}">自家版權升級</span>
+              <span class="text-stone-600">${tile.year}・${tile.shortName}</span>
+            </div>
+            <h3 class="font-serif-tc text-xl font-black text-stone-900">升級報導規模：邁向經典殿堂！</h3>
+          </div>
+          <div class="bg-amber-50 border border-stone-300 rounded-xl p-3.5 mb-3 text-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-stone-600 font-bold">目前規模</span>
+              <span class="font-black text-stone-900">${LEVEL_LABELS[currentLevel]}（過路費 ${formatMoney(tile.rents[currentLevel - 1])}）</span>
+            </div>
+            <div class="flex items-center justify-between text-red-800">
+              <span class="font-bold">升級後規模</span>
+              <span class="font-black">${LEVEL_LABELS[nextLevel]}（過路費 ${formatMoney(tile.rents[nextLevel - 1])}）</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-stone-300">
+              <span class="font-bold text-stone-700">升級製作費</span>
+              <span class="font-score text-lg font-black text-red-700">${formatMoney(tile.upgradeCost)}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="modal-no-up-btn" type="button" class="py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-black text-sm border border-stone-400">
+              暫不升級
+            </button>
+            <button id="modal-up-btn" type="button" ${canAfford ? '' : 'disabled'}
+              class="btn-baseball py-2.5 rounded-xl text-white font-black text-sm">
+              ${canAfford ? `⬆️ 立即升級` : '資金不足'}
+            </button>
+          </div>
+        `);
+
+        document.getElementById('modal-no-up-btn').addEventListener('click', () => {
+          closeModal();
+          resolve();
+        });
+
+        document.getElementById('modal-up-btn').addEventListener('click', () => {
+          if (player.cash < tile.upgradeCost) return;
+          player.cash -= tile.upgradeCost;
+          GameState.ownership[tile.id].level = nextLevel;
+          SoundFX.playBuy();
+          closeModal();
+          showFloatingToast(`升級成功！${LEVEL_LABELS[nextLevel]}`, 'gold');
+          addLog(`⬆️ <strong>${player.name}</strong> 投入 ${formatMoney(tile.upgradeCost)}，將「${tile.shortName}」升級為 <strong>${LEVEL_LABELS[nextLevel]}</strong>！`, 'gold');
+          renderAllTiles();
+          renderScoreboard();
+          resolve();
+        });
+      });
+    }
+
+    function showCardModal(player, deckTitle, card) {
+      return new Promise(async resolve => {
+        const isChance = deckTitle === '頭條快訊';
+        openModalHTML(`
+          <div class="text-center border-b-4 border-double border-stone-800 pb-2 mb-3">
+            <span class="inline-block px-3 py-0.5 rounded-full text-xs font-black text-white mb-1.5" style="background:${isChance ? '#b45309' : '#0f766e'}">
+              ${isChance ? '🗞️ 頭條快訊（機會卡）' : '⚾ 球迷命運（命運卡）'}
+            </span>
+            <h3 class="font-serif-tc text-xl sm:text-2xl font-black text-stone-900">${card.title}</h3>
+          </div>
+          <p class="text-sm text-stone-800 leading-relaxed bg-white/80 border border-stone-300 rounded-xl p-3.5 mb-3">
+            ${card.desc}
+          </p>
+          <div class="text-center font-black text-sm sm:text-base text-red-800 bg-amber-100 border-2 border-dashed border-red-700/60 rounded-xl py-2.5 px-3 mb-4">
+            ${card.effectText}
+          </div>
+          <button id="modal-card-ok" type="button" class="btn-baseball w-full py-2.5 rounded-xl text-white font-black text-sm">
+            確認執行
+          </button>
+        `);
+
+        if (player.isAI) {
+          await sleep(1400);
+          closeModal();
+          resolve();
+          return;
+        }
+
+        document.getElementById('modal-card-ok').addEventListener('click', () => {
+          closeModal();
+          resolve();
+        });
+      });
+    }
+
+    // 點擊棋盤上任意一格：隨時查看歷史新聞事件詳情、持有者與升級狀態
+    function openTileInspector(tileId) {
+      // 若目前正在等待真人購買／抽卡決策，不覆蓋互動視窗
+      const overlay = document.getElementById('modal-overlay');
+      if (!overlay.classList.contains('hidden')) return;
+
+      const tile = BOARD_TILES[tileId];
+      const owned = GameState.ownership[tileId];
+      const owner = owned ? GameState.players.find(p => p.id === owned.ownerId) : null;
+      const gMeta = tile.group ? GROUP_META[tile.group] : { name: '特殊事件格', bg: '#334155' };
+
+      let statusHTML = '';
+      if (tile.type === 'property' || tile.type === 'stadium') {
+        if (owner) {
+          const curRent = calculateRent(tile, owner.id, owned.level);
+          statusHTML = `
+            <div class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-white text-xs font-bold mb-3" style="background:${owner.color.bg}">
+              <span>持有者：${owner.token} ${owner.name}（${tile.type === 'property' ? LEVEL_LABELS[owned.level] : '經典球場'}）</span>
+              <span class="font-score text-sm">目前過路費：${formatMoney(curRent)}</span>
+            </div>
+          `;
+        } else {
+          statusHTML = `
+            <div class="flex items-center justify-between rounded-xl px-3.5 py-2.5 bg-stone-800 text-amber-200 text-xs font-bold mb-3">
+              <span>狀態：尚未被收購</span>
+              <span class="font-score text-sm">收購價：${formatMoney(tile.price)}</span>
+            </div>
+          `;
+        }
+      }
+
+      openModalHTML(`
+        <div class="border-b-4 border-double border-stone-800 pb-2 mb-3">
+          <div class="flex items-center justify-between text-[11px] font-bold text-stone-600 mb-1">
+            <span>中職歷史檔案館</span>
+            <span class="px-2 py-0.5 rounded text-white font-black" style="background:${gMeta.bg}">${gMeta.name}</span>
+            <span class="font-score">${tile.year}</span>
+          </div>
+          <h3 class="font-serif-tc text-xl font-black text-stone-900">${tile.headline}</h3>
+        </div>
+        ${statusHTML}
+        <p class="text-sm text-stone-800 leading-relaxed bg-white/80 border border-stone-200 rounded-xl p-3.5 mb-3">
+          <strong class="text-red-800 block mb-1">${tile.name}</strong>
+          ${tile.summary}
+        </p>
+        ${buildRentTableHTML(tile)}
+        <button id="inspector-close-btn" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-100 font-black text-sm">
+          關閉報紙檔案
+        </button>
+      `);
+
+      document.getElementById('inspector-close-btn').addEventListener('click', closeModal);
+    }
+
+    function openRulesModal() {
+      openModalHTML(`
+        <div class="border-b-4 border-double border-stone-800 pb-2 mb-3">
+          <h3 class="font-serif-tc text-xl font-black text-stone-900">📖 中職頭條大富翁・遊戲說明</h3>
+        </div>
+        <ul class="text-xs sm:text-sm text-stone-800 space-y-2 leading-relaxed mb-4 list-disc pl-5">
+          <li><strong>收購與升級：</strong>踩到未持有的歷史新聞格可收購獨家版權；再次踩到自家新聞格可升級報導規模（<strong>Lv.1 頭條新聞 → Lv.2 專題紀錄片 → Lv.3 傳奇名人堂</strong>），大幅提高過路費！</li>
+          <li><strong>色系專題加成：</strong>集滿同一年代色組的所有新聞格，Lv.1 過路費享 <strong>1.5 倍加成</strong>。</li>
+          <li><strong>經典棒球場：</strong>台北市立棒球場、台中洲際棒球場、台北大巨蛋。擁有 1/2/3 座時，門票費依序為 <strong>$40萬 / $100萬 / $200萬</strong>。</li>
+          <li><strong>四大角落：</strong>經過起點領 $200萬；明星賽全壘打大賽領 $50萬~$150萬分紅；進入傷兵／禁賽區須休兵一回合或付 $50萬歸隊。</li>
+          <li><strong>隨時看歷史：</strong>點擊棋盤上任何一格，都能翻開報紙查看該年份的中職經典故事！</li>
+        </ul>
+        <button id="rules-close-btn" type="button" class="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-100 font-black text-sm">
+          了解，繼續比賽！
+        </button>
+      `);
+      document.getElementById('rules-close-btn').addEventListener('click', closeModal);
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. 冠軍頒獎典禮結算
+    // -------------------------------------------------------------------------
+    function endGame(reason) {
+      GameState.gameOver = true;
+      GameState.isBusy = false;
+      updateActionButtons();
+      SoundFX.playHomeRun();
+
+      const ranked = [...GameState.players].sort((a, b) => {
+        if (a.bankrupt !== b.bankrupt) return a.bankrupt ? 1 : -1;
+        return getPlayerNetWorth(b) - getPlayerNetWorth(a);
+      });
+
+      const champ = ranked[0];
+      document.getElementById('victory-title').textContent = `🏆 總冠軍：${champ.token} ${champ.name}`;
+      document.getElementById('victory-subtitle').textContent =
+        reason === 'rounds15'
+          ? `15 回合總資產決勝結束！${champ.name} 以總資產 ${formatMoney(getPlayerNetWorth(champ))} 稱霸中職媒體界！`
+          : `經典淘汰制決出最終霸主！${champ.name} 成為中職報業龍頭！`;
+
+      const medals = ['🥇', '🥈', '🥉', '⚾'];
+      document.getElementById('victory-ranking').innerHTML = ranked.map((p, idx) => {
+        const props = getPlayerProperties(p.id).length;
+        const worth = getPlayerNetWorth(p);
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl border-2 ${idx === 0 ? 'bg-amber-100 border-amber-500' : 'bg-white border-stone-300'}">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${medals[idx] || '⚾'}</span>
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-sm text-white" style="background:${p.color.bg}">${p.token}</span>
+              <div>
+                <div class="font-black text-stone-900 text-sm">${p.name} ${p.bankrupt ? '<span class="text-xs text-red-600">(破產)</span>' : ''}</div>
+                <div class="text-xs text-stone-600">現金 ${formatMoney(p.cash)}・持有地產 ${props} 處</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold text-stone-500">總資產</div>
+              <div class="font-score text-lg font-black text-red-800">${formatMoney(worth)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const vo = document.getElementById('victory-overlay');
+      vo.classList.remove('hidden');
+      vo.classList.add('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. 頂部工具列事件綁定與初始化
+    // -------------------------------------------------------------------------
+    document.getElementById('mute-btn').addEventListener('click', e => {
+      SoundFX.muted = !SoundFX.muted;
+      e.currentTarget.textContent = SoundFX.muted ? '🔇 靜音中' : '🔊 音效開';
+    });
+
+    document.getElementById('rules-btn').addEventListener('click', openRulesModal);
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      closeModal();
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+      GameState.gameOver = true;
+      GameState.isBusy = false;
+    });
+
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    });
+
+    // 點擊彈窗背景關閉（僅限非決策型查閱視窗）
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target.id === 'modal-overlay') {
+        if (document.getElementById('inspector-close-btn') || document.getElementById('rules-close-btn')) {
+          closeModal();
+        }
+      }
+    });
+
+    // 頁面載入後初始化設定畫面與預覽棋盤
+    window.addEventListener('DOMContentLoaded', () => {
+      initSetupListeners();
+      buildBoardDOM();
+    });
+  </script>
+</body>
+</html>
